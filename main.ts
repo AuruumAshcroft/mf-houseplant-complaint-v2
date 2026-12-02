@@ -1,21 +1,33 @@
-// The Houseplant's Complaint, One Line — make.fun entry.
-// Writes the single text a houseplant sends its owner after a week
-// without water to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt).
+// A houseplant files its complaint in one line — this script saves
+// that line to entry.txt under /output (or $MAKEFUN_OUTPUT_DIR
+// when set) so the judge can read exactly what the plant wrote.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE =
   "I counted nine refills of your bottle this week. My soil is now legally a desert.";
 
-// Gate validation: the entry must be one line, 1-140 characters,
-// at most 20 words, and not only whitespace — otherwise refuse to write.
-if (!LINE.trim() || LINE.includes("\n") || LINE.length > 140) {
-  throw new Error("entry line fails the gate (empty, multi-line, or over 140 chars)");
+// Every rule of the brief gets its own refusal, so a bad line says
+// exactly which rule it broke instead of a single vague complaint.
+function validateEntry(line: string): void {
+  if (!line.trim()) {
+    throw new Error("entry line is empty or only whitespace");
+  }
+  if (line.includes("\n")) {
+    throw new Error("entry line must be a single line");
+  }
+  if (line.length > 140) {
+    throw new Error(
+      `entry line is ${line.length} characters, over the 140-character cap`,
+    );
+  }
+  const words = line.trim().split(/\s+/).length;
+  if (words > 20) {
+    throw new Error(`entry has ${words} words, over the 20-word cap`);
+  }
 }
-const words = LINE.trim().split(/\s+/).length;
-if (words > 20) {
-  throw new Error(`entry has ${words} words, over the 20-word cap`);
-}
+
+validateEntry(LINE);
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 mkdirSync(outDir, { recursive: true });
